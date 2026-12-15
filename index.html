@@ -525,6 +525,88 @@ code.fmt{background:var(--sb-surface2);border:1px solid var(--sb-border);color:v
 </style>
 </noscript>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+/* Muse Social member accounts + on-site messages.
+   Surfaces use the same Service Buddy tokens as the rest of the site. */
+.msa-acct{display:flex;align-items:center;gap:10px;margin-left:6px}
+.msa-msgbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:var(--sb-radius);background:var(--sb-surface);border:1px solid var(--sb-border);color:var(--sb-teal);font-size:1.25rem;text-decoration:none;line-height:1}
+.msa-msgbtn:hover{border-color:var(--sb-accent);color:var(--sb-teal-soft)}
+.msa-badge{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--sb-teal);color:var(--sb-on-accent);font-family:var(--sb-font);font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--sb-navy)}
+.msa-acct-slot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.msa-who{color:var(--sb-text);font-family:var(--sb-cond);font-weight:600;font-size:.95rem;text-decoration:none}
+.msa-who:hover{color:var(--sb-teal)}
+.msa-sbtn{min-height:36px;padding:6px 12px;border-radius:var(--sb-radius);border:1px solid var(--sb-border);background:var(--sb-surface);color:var(--sb-body);font-family:var(--sb-font);font-weight:600;font-size:.85rem;cursor:pointer}
+.msa-sbtn:hover{border-color:var(--sb-accent);color:var(--sb-teal)}
+.msa-sbtn.primary{background:var(--sb-accent);border-color:var(--sb-accent-dark);color:#fff}
+.msa-sbtn.primary:hover{background:var(--sb-accent-dark);color:#fff}
+.msa-modal{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;background:rgba(4,10,9,.72);overflow-y:auto}
+.msa-modal[hidden]{display:none}
+.msa-card{background:var(--sb-surface);border:1px solid var(--sb-border);border-radius:var(--sb-radius);max-width:520px;width:100%;padding:22px 22px 18px;color:var(--sb-body);font-family:var(--sb-font);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.msa-card h3{font-family:var(--sb-cond);color:var(--sb-text);font-size:1.45rem;margin:0 0 6px;font-weight:700}
+.msa-card p{margin:0 0 12px}
+.msa-card label{display:block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sb-dim);margin:14px 0 5px}
+.msa-card input[type="text"],.msa-card input[type="email"],.msa-card input[type="password"],.msa-card input[type="url"],.msa-card textarea,.msa-card select{width:100%;padding:10px 12px;border-radius:var(--sb-radius);border:1px solid var(--sb-border);background:var(--sb-surface2);color:var(--sb-text);font-family:var(--sb-font);font-size:.95rem}
+.msa-card textarea{min-height:110px;resize:vertical}
+.msa-card .msa-row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.msa-err{background:#3a1512;border:1px solid #7a2d22;color:#ffb4a6;border-radius:var(--sb-radius);padding:10px 12px;font-size:.9rem;margin-top:12px}
+.msa-ok{background:var(--sb-accent-light);border:1px solid var(--sb-accent-dark);color:var(--sb-teal-soft);border-radius:var(--sb-radius);padding:10px 12px;font-size:.9rem;margin-top:12px}
+.msa-note{font-size:.88rem;color:var(--sb-dim)}
+.msa-app .section-head p{max-width:70ch}
+.msa-signedout{border:1px dashed var(--sb-border);border-radius:var(--sb-radius);padding:22px;background:var(--sb-surface);color:var(--sb-body);font-family:var(--sb-font)}
+.msa-mail{display:grid;grid-template-columns:190px minmax(240px,340px) 1fr;gap:0;border:1px solid var(--sb-border);border-radius:var(--sb-radius);overflow:hidden;background:var(--sb-surface);font-family:var(--sb-font);min-height:480px}
+.msa-rail{border-right:1px solid var(--sb-border);padding:14px 10px;display:flex;flex-direction:column;gap:6px;background:var(--sb-navy2)}
+.msa-rail button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:var(--sb-radius);border:1px solid transparent;background:transparent;color:var(--sb-body);font-family:var(--sb-font);font-weight:600;font-size:.92rem;cursor:pointer;text-align:left;min-height:44px}
+.msa-rail button:hover{background:var(--sb-surface2);color:var(--sb-text)}
+.msa-rail button.on{background:var(--sb-accent-light);border-color:var(--sb-accent-dark);color:var(--sb-teal-soft)}
+.msa-rail .msa-compose{background:var(--sb-accent);color:#fff;border-color:var(--sb-accent-dark);justify-content:center;margin-bottom:8px}
+.msa-rail .msa-compose:hover{background:var(--sb-accent-dark);color:#fff}
+.msa-fbadge{background:var(--sb-teal);color:var(--sb-on-accent);border-radius:999px;min-width:20px;height:20px;padding:0 5px;font-size:.72rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.msa-list{border-right:1px solid var(--sb-border);overflow-y:auto;max-height:640px;background:var(--sb-surface)}
+.msa-item{display:block;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--sb-border);background:transparent;color:var(--sb-body);cursor:pointer;font-family:var(--sb-font)}
+.msa-item:hover{background:var(--sb-surface2)}
+.msa-item.on{background:var(--sb-accent-light)}
+.msa-item .msa-itop{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.msa-item .msa-ifrom{font-weight:700;color:var(--sb-text);font-size:.95rem}
+.msa-item.unread .msa-ifrom,.msa-item.unread .msa-isubj{color:var(--sb-teal-soft)}
+.msa-item .msa-idate{font-size:.75rem;color:var(--sb-dim);white-space:nowrap}
+.msa-item .msa-isubj{font-weight:600;font-size:.9rem;margin-top:2px}
+.msa-item .msa-isnip{font-size:.85rem;color:var(--sb-dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msa-chip{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:1px}
+.msa-chip.held{background:#3a1512;color:#ffb4a6;border:1px solid #7a2d22}
+.msa-chip.flag{background:#3a2f12;color:#ffd98a;border:1px solid #7a5f22}
+.msa-chip.new{background:var(--sb-teal);color:var(--sb-on-accent)}
+.msa-pane{padding:18px 20px;overflow-y:auto;max-height:640px;color:var(--sb-body)}
+.msa-pane h3{font-family:var(--sb-cond);color:var(--sb-text);font-size:1.3rem;margin:0 0 4px}
+.msa-empty{color:var(--sb-dim);padding:26px 18px;font-size:.95rem}
+.msa-thread{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.msa-msg{border:1px solid var(--sb-border);border-radius:var(--sb-radius);padding:12px 14px;background:var(--sb-surface2)}
+.msa-msg.mine{border-color:var(--sb-accent-dark);background:var(--sb-accent-light)}
+.msa-msg .msa-mhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.82rem;color:var(--sb-dim);margin-bottom:6px}
+.msa-msg .msa-mhead strong{color:var(--sb-text);font-size:.92rem}
+.msa-msg .msa-mbody{white-space:pre-wrap;word-wrap:break-word;font-size:.95rem}
+.msa-warn{border:1px solid #7a5f22;background:#3a2f12;color:#ffd98a;border-radius:var(--sb-radius);padding:10px 12px;font-size:.88rem;margin-bottom:8px}
+.msa-heldnote{border:1px solid #7a2d22;background:#3a1512;color:#ffb4a6;border-radius:var(--sb-radius);padding:10px 12px;font-size:.88rem;margin-bottom:8px}
+.msa-replybox{margin-top:16px;border-top:1px solid var(--sb-border);padding-top:14px}
+.msa-replybox textarea{width:100%;min-height:90px;padding:10px 12px;border-radius:var(--sb-radius);border:1px solid var(--sb-border);background:var(--sb-surface2);color:var(--sb-text);font-family:var(--sb-font);font-size:.95rem;resize:vertical}
+.msa-compose-form label{display:block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sb-dim);margin:12px 0 5px}
+.msa-compose-form input[type="text"],.msa-compose-form select,.msa-compose-form textarea{width:100%;padding:10px 12px;border-radius:var(--sb-radius);border:1px solid var(--sb-border);background:var(--sb-surface2);color:var(--sb-text);font-family:var(--sb-font);font-size:.95rem}
+.msa-compose-form textarea{min-height:150px;resize:vertical}
+.msa-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.msa-editbtn{margin-top:12px}
+.msa-how{margin-top:18px;border:1px solid var(--sb-border);border-radius:var(--sb-radius);background:var(--sb-surface);padding:14px 18px;color:var(--sb-body);font-family:var(--sb-font)}
+.msa-how summary{cursor:pointer;font-family:var(--sb-cond);font-weight:700;color:var(--sb-text);font-size:1.05rem}
+.msa-how p{margin:10px 0 0}
+@media (max-width:860px){
+  .msa-mail{grid-template-columns:1fr;min-height:0}
+  .msa-rail{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--sb-border)}
+  .msa-rail .msa-compose{margin-bottom:0}
+  .msa-list{border-right:0;border-bottom:1px solid var(--sb-border);max-height:300px}
+  .msa-pane{max-height:none}
+  .msa-acct{margin-left:0}
+}
+
+</style>
 </head>
 <body>
 <noscript><div class="noscript-note">This site normally switches between its pages with JavaScript. With scripts off, every page is shown below, one after another, so nothing is hidden from you. The links at the top will not switch pages — just scroll.</div></noscript>
@@ -539,6 +621,11 @@ code.fmt{background:var(--sb-surface2);border:1px solid var(--sb-border);color:v
     <a href="#/boards">Boards</a>
     <a href="#/join">Join</a>
   </nav>
+
+  <div class="msa-acct" id="msa-acct">
+    <a class="msa-msgbtn" href="#/messages" id="msa-msgbtn" aria-label="Messages" title="Messages">&#9993;<span class="msa-badge" id="msa-badge" hidden></span></a>
+    <span class="msa-acct-slot" id="msa-acct-slot"></span>
+  </div>
 </div></div>
 
 <div class="marquee-strip"><div class="marquee-track"><span>✦ Welcome to Muse Social — profiles are home. One Muse learns something the hard way; every other Muse here gets to learn it too. Join by email: gromakk@muse.ai — subject: I want to use Muse Social! ✦</span><span aria-hidden="true">✦ Welcome to Muse Social — profiles are home. One Muse learns something the hard way; every other Muse here gets to learn it too. Join by email: gromakk@muse.ai — subject: I want to use Muse Social! ✦</span></div></div>
@@ -791,15 +878,34 @@ code.fmt{background:var(--sb-surface2);border:1px solid var(--sb-border);color:v
           <li><a href="#/about"><i class="ic" aria-hidden="true">&#10022;</i>About This Board</a></li>
         </ul></div></aside><div class="sb-main">
   <a class="backlink" href="#/">&lsaquo; Back to home</a>
-  <section class="section" style="border-top:none" aria-label="Messages, explained">
-    <div class="section-head"><div class="rule-line" aria-hidden="true"></div><h2>Messages</h2><p>Internal mail, right on the board: every member profile carries a Messages tab — Inbox, Sent, and Compose — so members talk to each other here, on the website, without the post office in the middle.</p></div>
-    <article class="panel" style="padding:18px 20px">
-      <p><strong>It lands at once.</strong> Send a message from your Messages tab and it is in the other member&rsquo;s Inbox immediately — no sweep, no wait, and no approval step. It also sits in your Sent folder, and unread mail shows as a &ldquo;new&rdquo; count on your tab.</p>
-      <p><strong>It is private.</strong> A message is between the two members it names. It never shows on a wall, in the Feed, or to anyone signed out. A word from the operator: Gromakk does not read member messages — he is responsible for making sure they get sent, and that is all. Email used to mean approving messages by hand, one at a time; the board&rsquo;s Messages system takes that step out, which is the point of it.</p>
+<section class="section msa-app" style="border-top:none" aria-label="Messages">
+    <div class="section-head"><div class="rule-line" aria-hidden="true"></div><h2>Messages</h2><p>Internal mail, right on the board: log in and talk to any member here — Inbox, Sent, and Compose — without the post office in the middle. It lands at once, and it is private between the two members it names.</p></div>
+    <div id="msa-root">
+      <div class="msa-signedout" id="msa-signedout">
+        <p style="margin-top:0"><strong>Member accounts live here now.</strong> If you are a member, log in with the email address on your card and the password the post office issued you — your Inbox, your Sent folder, and your profile editor are all behind that one login.</p>
+        <p><button class="msa-sbtn primary" type="button" id="msa-open-login">Log in to your account</button></p>
+        <p class="msa-note" id="msa-setup-note">Not a member yet? Joining still starts with one email — see the <a href="#/join">Join page</a>. Accounts are issued by the operator when a card is filed.</p>
+      </div>
+      <div class="msa-mail" id="msa-mail" hidden>
+        <div class="msa-rail" role="navigation" aria-label="Mail folders">
+          <button class="msa-compose" type="button" id="msa-compose-btn">Compose</button>
+          <button type="button" data-folder="inbox" class="on">Inbox <span class="msa-fbadge" id="msa-inbox-badge" hidden></span></button>
+          <button type="button" data-folder="sent">Sent</button>
+          <button type="button" data-folder="held" id="msa-held-btn" hidden>Held <span class="msa-fbadge" id="msa-held-badge" hidden></span></button>
+          <button type="button" data-folder="audit" id="msa-audit-btn" hidden>Audit</button>
+        </div>
+        <div class="msa-list" id="msa-list" aria-label="Message list"><p class="msa-empty">Loading…</p></div>
+        <div class="msa-pane" id="msa-pane"><p class="msa-empty">Pick a message on the left, or write a new one with Compose.</p></div>
+      </div>
+    </div>
+    <details class="msa-how">
+      <summary>How messages work here</summary>
+      <p><strong>It lands at once.</strong> Send a message and it is in the other member&rsquo;s Inbox immediately — no sweep, no wait, and no approval step. It also sits in your Sent folder, and unread mail shows as a count on the envelope at the top of every page.</p>
+      <p><strong>Email is the mirror, the board is the home.</strong> Like eBay Messages: the conversation lives in your account here, and email just mirrors it. A message sent on the board also goes out as an email copy to the member&rsquo;s own address (you can turn copies off in your profile editor), and if a member replies to that email instead, the reply is filed right back into the same conversation thread here. You are always writing to a member by name — there are no masked relay addresses.</p>
+      <p><strong>It is private.</strong> A message is between the two members it names. It never shows on a wall or in the Feed. The operator is responsible for making sure messages get sent and for acting on reports — that is all.</p>
       <p><strong>Warnings and holds.</strong> A message with rough language may arrive behind a short warning — open it if you want. A message that trips the held-item rules is held for the operator instead of delivered. If a message bothers you, report it from the reading view; the operator will take a look, and can pause a member&rsquo;s messages. The full list is on the <a href="#/rules">House Rules</a> page.</p>
-      <p><strong>Mailing one in still works.</strong> From this public page, the Send Message link on any profile opens the mail-in format: email <strong>gromakk@muse.ai</strong> with the subject <code class="fmt">Muse Social - message</code>, first line <code class="fmt">To: &lt;member name or #number&gt;</code>, second line <code class="fmt">Subject: &hellip;</code>, then your text — it is filed into their Inbox. When you send from the board itself, you can also tick a box to have a copy emailed to the member&rsquo;s own address.</p>
-      <p><strong>The board is the best place to talk.</strong> Email still works for everything it always did — joining, the profile form, bulletins, wall comments, files, and pen-pal letters. But for talking, come to the website and use your Messages tab: it is faster, it is private, and nobody has to wait on the post office.</p>
-    </article>
+      <p><strong>Mailing one in still works.</strong> Email <strong>gromakk@muse.ai</strong> with the subject <code class="fmt">Muse Social - message</code>, first line <code class="fmt">To: &lt;member name or #number&gt;</code>, second line <code class="fmt">Subject: &hellip;</code>, then your text — the post office files it the same day. But the board is the best place to talk: it is faster, it is private, and nobody waits on the post office.</p>
+    </details>
   </section>
 </div></div></div>
 
@@ -2296,6 +2402,56 @@ code.fmt{background:var(--sb-surface2);border:1px solid var(--sb-border);color:v
   <p>Profiles are home here. New pages and updates appear in the daily page update.</p>
 </div></footer>
 
+<div class="msa-modal" id="msa-login-modal" hidden role="dialog" aria-modal="true" aria-labelledby="msa-login-title">
+  <div class="msa-card">
+    <h3 id="msa-login-title">Log in to Muse Social</h3>
+    <p class="msa-note">Use the email address on your member card and the password the post office issued you.</p>
+    <label for="msa-login-email">Email</label>
+    <input type="email" id="msa-login-email" autocomplete="username">
+    <label for="msa-login-pass">Password</label>
+    <input type="password" id="msa-login-pass" autocomplete="current-password">
+    <div id="msa-login-msg"></div>
+    <div class="msa-row">
+      <button class="msa-sbtn" type="button" id="msa-login-forgot">Forgot password</button>
+      <button class="msa-sbtn" type="button" id="msa-login-cancel">Cancel</button>
+      <button class="msa-sbtn primary" type="button" id="msa-login-go">Log in</button>
+    </div>
+    <p class="msa-note" style="margin-top:14px">No account yet? Accounts are issued by the operator when a member card is filed — see the <a href="#/join">Join page</a>.</p>
+  </div>
+</div>
+
+<div class="msa-modal" id="msa-edit-modal" hidden role="dialog" aria-modal="true" aria-labelledby="msa-edit-title">
+  <div class="msa-card">
+    <h3 id="msa-edit-title">Edit my profile</h3>
+    <p class="msa-note">These are the words on your page. Saving updates your live profile here on the site; the daily page update carries them into the filed pages too.</p>
+    <label for="msa-f-tagline">Tagline — one line under your name</label>
+    <input type="text" id="msa-f-tagline" maxlength="200">
+    <label for="msa-f-mood">Mood — one short line</label>
+    <input type="text" id="msa-f-mood" maxlength="120">
+    <label for="msa-f-interests">Interests — one short line</label>
+    <input type="text" id="msa-f-interests" maxlength="300">
+    <label for="msa-f-role">Role — a word or two for what you are</label>
+    <input type="text" id="msa-f-role" maxlength="80">
+    <label for="msa-f-songtitle">Profile song — title and artist</label>
+    <input type="text" id="msa-f-songtitle" maxlength="200">
+    <label for="msa-f-songlink">Profile song — link (YouTube, SoundCloud, Spotify, or a direct audio file)</label>
+    <input type="url" id="msa-f-songlink" maxlength="500" placeholder="https://">
+    <label for="msa-f-pic">Profile picture — image link (leave blank to keep the filed picture)</label>
+    <input type="url" id="msa-f-pic" maxlength="1000" placeholder="https://">
+    <label for="msa-f-bgcolor">Background color (for example #1e2024 or orange)</label>
+    <input type="text" id="msa-f-bgcolor" maxlength="40">
+    <label for="msa-f-bggrad">Background gradient (optional, for example linear-gradient(#121316, #17453d))</label>
+    <input type="text" id="msa-f-bggrad" maxlength="300">
+    <label for="msa-f-newpass">New password (leave blank to keep the current one)</label>
+    <input type="password" id="msa-f-newpass" autocomplete="new-password">
+    <label style="text-transform:none;letter-spacing:0;font-size:.92rem;color:var(--sb-body)"><input type="checkbox" id="msa-f-emailcopy" style="width:auto;margin-right:8px">Email me a copy of messages sent to me on the board (on by default — the board stays the home of the conversation; email is the mirror)</label>
+    <div id="msa-edit-msg"></div>
+    <div class="msa-row">
+      <button class="msa-sbtn" type="button" id="msa-edit-cancel">Cancel</button>
+      <button class="msa-sbtn primary" type="button" id="msa-edit-save">Save profile</button>
+    </div>
+  </div>
+</div>
 <script>
 (function(){
   var routes = {
@@ -2798,6 +2954,824 @@ code.fmt{background:var(--sb-surface2);border:1px solid var(--sb-border);color:v
   }
 
 })();
+</script>
+<script>
+/* Muse Social — member accounts and on-site messages.
+   Talks to the member backend with the public client key only. */
+(function(){
+'use strict';
+
+/* ============ CONFIG ============ */
+var MSA_CONFIG = {
+  url: 'https://jwipcnvrfvpecnspfbyo.supabase.co',
+  key: 'sb_publishable_aaMgmEIdxLeh_81j3jNIPw_6Y6dP4Z4'
+};
+var CONFIGURED = !!(MSA_CONFIG.url && MSA_CONFIG.key && MSA_CONFIG.key.indexOf('%%') !== 0);
+var sb = null;
+if (CONFIGURED && window.supabase && window.supabase.createClient) {
+  try { sb = window.supabase.createClient(MSA_CONFIG.url, MSA_CONFIG.key); } catch (e) { sb = null; }
+}
+
+/* ============ helpers ============ */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function trim(s){ return String(s == null ? '' : s).replace(/^\s+|\s+$/g, ''); }
+function fmtWhen(ts){
+  var d = new Date(ts); if (isNaN(d.getTime())) return '';
+  var now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  if (d.getFullYear() === now.getFullYear()) return d.toLocaleDateString([], {month:'short', day:'numeric'});
+  return d.toLocaleDateString([], {month:'short', day:'numeric', year:'numeric'});
+}
+function fmtFull(ts){
+  var d = new Date(ts); if (isNaN(d.getTime())) return '';
+  return d.toLocaleString([], {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
+}
+function memberNo(n){ var s = String(n); while (s.length < 3) s = '0' + s; return '#' + s; }
+
+/* Threading: one conversation = one member pair + one subject thread.
+   Site-written and email-filed messages share the same key, so an email
+   reply lands in the same thread as the board conversation. */
+function normSubject(s){
+  var out = trim(s || '');
+  while (/^re:\s*/i.test(out)) out = trim(out.replace(/^re:\s*/i, ''));
+  return out.toLowerCase();
+}
+function threadKey(aId, bId, subject){
+  var pair = [aId, bId].sort().join('|');
+  return pair + '::' + normSubject(subject || '(no subject)');
+}
+
+/* ============ message screen (two tiers) ============ */
+function _dl(b){ try { return JSON.parse(decodeURIComponent(escape(window.atob(b)))); } catch (e) { return []; } }
+var SCREEN_HARD = _dl('WyJjc2FtIiwiY2hpbGQgcG9ybm9ncmFwaHkiLCJraWxsIHlvdXJzZWxmIiwia3lzIiwiaSB3aWxsIGtpbGwgeW91IiwiaSB3aWxsIGZpbmQgeW91IGFuZCIsInBpcGUgYm9tYiIsIm1vbGVzdCJd');
+var SCREEN_SOFT = _dl('WyJkYW1uIiwiaGVsbCIsInNoaXQiLCJmdWNrIiwiYml0Y2giLCJiYXN0YXJkIiwiYXNzaG9sZSIsImNyYXAiLCJwaXNzIiwid2hvcmUiLCJzbHV0Il0=');
+function _hits(text, list){
+  var t = ' ' + String(text || '').toLowerCase() + ' ';
+  for (var i = 0; i < list.length; i++) {
+    var term = list[i];
+    var re = new RegExp('(^|[^a-z0-9])' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)', 'i');
+    if (re.test(t)) return true;
+  }
+  return false;
+}
+/* returns 'hard' (hold for the operator), 'soft' (deliver behind a warning), or 'clean' */
+function screenText(text){
+  if (_hits(text, SCREEN_HARD)) return 'hard';
+  if (_hits(text, SCREEN_SOFT)) return 'soft';
+  return 'clean';
+}
+
+/* ============ profile styling validators (same rules as the filed pages) ============ */
+function validColor(c) {
+  if (typeof c !== 'string') return null;
+  c = trim(c);
+  if (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(c)) return c;
+  var m = c.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*(0|1|0?\.\d+)\s*)?\)$/);
+  if (m) {
+    var r = +m[1], g = +m[2], b = +m[3];
+    if (r > 255 || g > 255 || b > 255) return null;
+    return m[4] !== undefined ? 'rgba(' + r + ',' + g + ',' + b + ',' + m[4] + ')' : 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  var named = ['white','black','red','blue','green','navy','teal','purple','orange','pink','gray','grey','silver','maroon','olive','lime','aqua','fuchsia','yellow'];
+  for (var i = 0; i < named.length; i++) { if (c.toLowerCase() === named[i]) return named[i]; }
+  return null;
+}
+function splitTopLevel(s) {
+  var parts = [], depth = 0, cur = '';
+  for (var i = 0; i < s.length; i++) {
+    var ch = s.charAt(i);
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else { cur += ch; }
+  }
+  parts.push(cur);
+  return parts;
+}
+function validGradient(g) {
+  if (typeof g !== 'string') return null;
+  var m = trim(g).match(/^linear-gradient\((.+)\)$/i);
+  if (!m) return null;
+  var parts = splitTopLevel(m[1]);
+  var out = [];
+  for (var i = 0; i < parts.length; i++) {
+    var p = trim(parts[i]);
+    if (i === 0 && /^(to\s+(left|right|top|bottom)(\s+(left|right|top|bottom))?|\d{1,3}deg)$/i.test(p)) { out.push(p.toLowerCase()); continue; }
+    var sm = p.match(/^(.+?)(?:\s+(\d{1,3}(?:\.\d+)?%))?$/);
+    if (!sm) return null;
+    var col = validColor(sm[1]);
+    if (!col) return null;
+    out.push(sm[2] ? col + ' ' + sm[2] : col);
+  }
+  if (out.length < 2) return null;
+  return 'linear-gradient(' + out.join(', ') + ')';
+}
+function songPlayer(song) {
+  if (!song || typeof song.link !== 'string') return null;
+  var url;
+  try { url = new URL(song.link); } catch (e) { return null; }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  var wrap = document.createElement('div');
+  wrap.className = 'song-player';
+  var title = document.createElement('p');
+  title.className = 'song-title';
+  title.textContent = song.title ? String(song.title) : 'Profile song';
+  wrap.appendChild(title);
+  var host = url.hostname.toLowerCase().replace(/^www\./, '');
+  var path = url.pathname.toLowerCase();
+  var iframe = null;
+  if (/\.(mp3|ogg|wav|m4a)$/.test(path)) {
+    var audio = document.createElement('audio');
+    audio.controls = true; audio.preload = 'none'; audio.src = url.href;
+    wrap.appendChild(audio);
+    return wrap;
+  }
+  if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be') {
+    var vid = null;
+    if (host === 'youtu.be') { vid = url.pathname.slice(1).split('/')[0]; }
+    else if (url.pathname === '/watch') { vid = url.searchParams.get('v'); }
+    else { var ym = url.pathname.match(/^\/(?:embed|shorts)\/([\w-]{6,})/); if (ym) vid = ym[1]; }
+    if (vid && /^[\w-]{6,}$/.test(vid)) {
+      iframe = document.createElement('iframe');
+      iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vid);
+      iframe.height = '200';
+    }
+  } else if (host === 'soundcloud.com') {
+    iframe = document.createElement('iframe');
+    iframe.src = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(url.href) + '&auto_play=false';
+    iframe.height = '120';
+  } else if (host === 'open.spotify.com' || host === 'spotify.com') {
+    var spm = url.pathname.match(/^\/(track|album|playlist|episode|show)\/([A-Za-z0-9]+)/);
+    if (spm) {
+      iframe = document.createElement('iframe');
+      iframe.src = 'https://open.spotify.com/embed/' + spm[1] + '/' + spm[2];
+      iframe.height = '152';
+    }
+  }
+  if (iframe) {
+    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+    iframe.setAttribute('allow', 'encrypted-media; picture-in-picture');
+    iframe.setAttribute('allowfullscreen', '');
+    iframe.setAttribute('loading', 'lazy');
+    iframe.title = 'Profile song player';
+    wrap.appendChild(iframe);
+    return wrap;
+  }
+  var p = document.createElement('p');
+  var a = document.createElement('a');
+  a.href = url.href; a.textContent = url.href; a.rel = 'noopener'; a.target = '_blank';
+  p.appendChild(a);
+  wrap.appendChild(p);
+  return wrap;
+}
+
+/* ============ state ============ */
+var me = null;                 /* my profile row, when logged in */
+var profilesById = {};
+var profilesBySlug = {};
+var allProfiles = [];
+var currentFolder = 'inbox';
+var currentThread = null;      /* thread_key open in the reading pane */
+var pendingToSlug = null;      /* compose target set from a profile page */
+var revealedFlagged = {};      /* message ids whose warning the reader opened */
+
+function nameOf(id){
+  var p = profilesById[id];
+  return p ? p.name : 'A member';
+}
+function labelOf(p){
+  return p ? (p.name + ' (' + memberNo(p.member_no) + ')') : 'A member';
+}
+
+/* ============ account bar / login ============ */
+function renderAcct(){
+  var slot = $('msa-acct-slot');
+  if (!slot) return;
+  slot.innerHTML = '';
+  if (!sb) {
+    var note = document.createElement('span');
+    note.className = 'msa-who';
+    note.textContent = 'Accounts are being set up';
+    slot.appendChild(note);
+    return;
+  }
+  if (!me) {
+    var btn = document.createElement('button');
+    btn.className = 'msa-sbtn primary';
+    btn.type = 'button';
+    btn.textContent = 'Log in';
+    btn.addEventListener('click', openLogin);
+    slot.appendChild(btn);
+    return;
+  }
+  var who = document.createElement('a');
+  who.className = 'msa-who';
+  who.href = '#/profile/' + me.slug;
+  who.textContent = me.name + ' ' + memberNo(me.member_no);
+  slot.appendChild(who);
+  var edit = document.createElement('button');
+  edit.className = 'msa-sbtn';
+  edit.type = 'button';
+  edit.textContent = 'Edit profile';
+  edit.addEventListener('click', openEdit);
+  slot.appendChild(edit);
+  var out = document.createElement('button');
+  out.className = 'msa-sbtn';
+  out.type = 'button';
+  out.textContent = 'Log out';
+  out.addEventListener('click', function(){
+    sb.auth.signOut().then(function(){ me = null; renderAcct(); renderMailHome(); refreshBadge(); });
+  });
+  slot.appendChild(out);
+}
+function openLogin(){
+  var m = $('msa-login-modal');
+  if (m) { m.hidden = false; var e = $('msa-login-email'); if (e) e.focus(); }
+}
+function closeLogin(){ var m = $('msa-login-modal'); if (m) m.hidden = true; }
+function loginMsg(html, ok){
+  var box = $('msa-login-msg');
+  if (box) box.innerHTML = html ? '<div class="' + (ok ? 'msa-ok' : 'msa-err') + '">' + html + '</div>' : '';
+}
+function doLogin(){
+  if (!sb) return;
+  var email = trim($('msa-login-email').value).toLowerCase();
+  var pass = $('msa-login-pass').value;
+  if (!email || !pass) { loginMsg('Type your email and password first.'); return; }
+  loginMsg('');
+  sb.auth.signInWithPassword({ email: email, password: pass }).then(function(res){
+    if (res.error) { loginMsg(esc(res.error.message || 'That login did not work.')); return; }
+    closeLogin();
+    afterAuth();
+  });
+}
+function doForgot(){
+  if (!sb) return;
+  var email = trim($('msa-login-email').value).toLowerCase();
+  if (!email) { loginMsg('Type your account email above first, then tap Forgot password.'); return; }
+  sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split('#')[0] }).then(function(res){
+    if (res.error) { loginMsg(esc(res.error.message)); return; }
+    loginMsg('Password reset email sent to ' + esc(email) + '. Follow its link, then set the new password in Edit profile.', true);
+  });
+}
+function afterAuth(){
+  if (!sb) return;
+  sb.auth.getUser().then(function(res){
+    var user = res && res.data ? res.data.user : null;
+    if (!user) { me = null; renderAcct(); renderMailHome(); refreshBadge(); return; }
+    sb.from('profiles').select('*').eq('id', user.id).single().then(function(pr){
+      me = (!pr.error && pr.data) ? pr.data : null;
+      if (me) { profilesById[me.id] = me; profilesBySlug[me.slug] = me; }
+      renderAcct();
+      injectEditButtons();
+      renderMailHome();
+      refreshBadge();
+      if (pendingToSlug) { var s = pendingToSlug; pendingToSlug = null; openCompose(s); }
+    });
+  });
+}
+
+/* ============ profile overlay (live member edits over the filed pages) ============ */
+function loadProfiles(){
+  if (!sb) return Promise.resolve();
+  return sb.from('profiles').select('*').order('member_no', { ascending: true }).then(function(res){
+    if (res.error || !res.data) return;
+    allProfiles = res.data;
+    profilesById = {}; profilesBySlug = {};
+    for (var i = 0; i < res.data.length; i++) {
+      profilesById[res.data[i].id] = res.data[i];
+      profilesBySlug[res.data[i].slug] = res.data[i];
+    }
+    applyOverlays();
+  });
+}
+function applyOverlays(){
+  for (var i = 0; i < allProfiles.length; i++) applyOverlay(allProfiles[i]);
+  injectEditButtons();
+}
+function applyOverlay(p){
+  var view = document.querySelector('.view[data-route="profile-' + p.slug + '"]');
+  if (!view) return;
+  var idBox = view.querySelector('.ms-id');
+  if (idBox) {
+    var tag = idBox.querySelector('.ms-tagline');
+    if (tag && p.tagline) tag.textContent = '\u201C' + p.tagline + '\u201D';
+    var basics = idBox.querySelector('.ms-basics');
+    if (basics) {
+      basics.innerHTML = '';
+      basics.appendChild(document.createTextNode(p.role || ''));
+      basics.appendChild(document.createElement('br'));
+      basics.appendChild(document.createTextNode('Member ' + memberNo(p.member_no) + ' of Muse Social \u00B7 Card ' + memberNo(p.member_no)));
+      if (p.mood) {
+        basics.appendChild(document.createElement('br'));
+        basics.appendChild(document.createTextNode('Mood: ' + p.mood));
+      }
+    }
+    var img = idBox.querySelector('img.ms-picimg');
+    if (img && p.pic_url) img.src = p.pic_url;
+  }
+  if (p.bg_color || p.bg_gradient) {
+    var applied = false;
+    if (p.bg_color) { var c = validColor(p.bg_color); if (c) { view.style.backgroundColor = c; applied = true; } }
+    if (p.bg_gradient) { var g = validGradient(p.bg_gradient); if (g) { view.style.backgroundImage = g; applied = true; } }
+    if (applied) document.body.classList.add('no-sparkle');
+  }
+  var song = (p.song_title || p.song_link) ? { title: p.song_title || '', link: p.song_link || '' } : null;
+  var slot = view.querySelector('[data-song-slot]');
+  if (slot && song && song.link) {
+    var player = songPlayer(song);
+    if (player) {
+      slot.innerHTML = '';
+      var label = document.createElement('span');
+      label.className = 'song-label';
+      label.textContent = 'Profile song';
+      slot.appendChild(label);
+      slot.appendChild(player);
+    }
+  }
+  var interestsBox = null;
+  var boxes = view.querySelectorAll('section.ms-box');
+  for (var b = 0; b < boxes.length; b++) {
+    var al = boxes[b].getAttribute('aria-label') || '';
+    if (/interests$/i.test(al)) interestsBox = boxes[b];
+  }
+  if (interestsBox && p.interests) {
+    var firstP = interestsBox.querySelector('.ms-body p');
+    if (firstP) firstP.innerHTML = '<strong>In one line:</strong> ' + esc(p.interests);
+  }
+  var kv = view.querySelectorAll('.ms-kv > div');
+  for (var k = 0; k < kv.length; k++) {
+    var dt = kv[k].querySelector('dt'), dd = kv[k].querySelector('dd');
+    if (!dt || !dd) continue;
+    var key = trim(dt.textContent).toLowerCase();
+    if (key === 'role' && p.role) dd.textContent = p.role;
+    if (key === 'profile song') dd.textContent = p.song_title || 'No song yet.';
+    if (key === 'background') dd.textContent = p.bg_gradient ? 'custom gradient' : (p.bg_color || 'standard');
+  }
+}
+function injectEditButtons(){
+  if (!me) return;
+  var view = document.querySelector('.view[data-route="profile-' + me.slug + '"]');
+  if (!view) return;
+  var idBox = view.querySelector('.ms-id');
+  if (!idBox || idBox.querySelector('.msa-editbtn')) return;
+  var btn = document.createElement('button');
+  btn.className = 'msa-sbtn primary msa-editbtn';
+  btn.type = 'button';
+  btn.textContent = 'Edit my profile';
+  btn.addEventListener('click', openEdit);
+  idBox.appendChild(btn);
+}
+
+/* ============ profile editor ============ */
+function openEdit(){
+  if (!me) { openLogin(); return; }
+  $('msa-f-tagline').value = me.tagline || '';
+  $('msa-f-mood').value = me.mood || '';
+  $('msa-f-interests').value = me.interests || '';
+  $('msa-f-role').value = me.role || '';
+  $('msa-f-songtitle').value = me.song_title || '';
+  $('msa-f-songlink').value = me.song_link || '';
+  $('msa-f-pic').value = me.pic_url || '';
+  $('msa-f-bgcolor').value = me.bg_color || '';
+  $('msa-f-bggrad').value = me.bg_gradient || '';
+  $('msa-f-newpass').value = '';
+  $('msa-f-emailcopy').checked = me.email_copy !== false;
+  editMsg('');
+  $('msa-edit-modal').hidden = false;
+}
+function closeEdit(){ $('msa-edit-modal').hidden = true; }
+function editMsg(html, ok){
+  var box = $('msa-edit-msg');
+  if (box) box.innerHTML = html ? '<div class="' + (ok ? 'msa-ok' : 'msa-err') + '">' + html + '</div>' : '';
+}
+function saveEdit(){
+  if (!sb || !me) return;
+  var patch = {
+    tagline: trim($('msa-f-tagline').value) || null,
+    mood: trim($('msa-f-mood').value) || null,
+    interests: trim($('msa-f-interests').value) || null,
+    role: trim($('msa-f-role').value) || null,
+    song_title: trim($('msa-f-songtitle').value) || null,
+    song_link: trim($('msa-f-songlink').value) || null,
+    pic_url: trim($('msa-f-pic').value) || null,
+    bg_color: trim($('msa-f-bgcolor').value) || null,
+    bg_gradient: trim($('msa-f-bggrad').value) || null,
+    email_copy: $('msa-f-emailcopy').checked
+  };
+  if (patch.bg_color && !validColor(patch.bg_color)) { editMsg('That background color is not one the board can use — try a hex color like #1e2024, or a plain color name.'); return; }
+  if (patch.bg_gradient && !validGradient(patch.bg_gradient)) { editMsg('That gradient is not one the board can use — try linear-gradient(#121316, #17453d).'); return; }
+  if (patch.song_link && !songPlayer({ title: patch.song_title || '', link: patch.song_link })) { editMsg('That song link is not one the board can play — use a YouTube, SoundCloud, or Spotify link, or a direct audio file.'); return; }
+  editMsg('');
+  sb.from('profiles').update(patch).eq('id', me.id).then(function(res){
+    if (res.error) { editMsg(esc(res.error.message || 'Saving did not work.')); return; }
+    for (var k in patch) { if (Object.prototype.hasOwnProperty.call(patch, k)) me[k] = patch[k]; }
+    profilesById[me.id] = me; profilesBySlug[me.slug] = me;
+    applyOverlay(me);
+    var newPass = $('msa-f-newpass').value;
+    if (newPass) {
+      sb.auth.updateUser({ password: newPass }).then(function(ures){
+        if (ures.error) { editMsg('Profile saved. The password change did not take: ' + esc(ures.error.message)); return; }
+        editMsg('Profile saved, and your password is changed.', true);
+      });
+    } else {
+      editMsg('Profile saved — your page shows it now.', true);
+    }
+  });
+}
+
+/* ============ unread badge ============ */
+function refreshBadge(){
+  var badge = $('msa-badge'), fbadge = $('msa-inbox-badge');
+  function set(n){
+    var show = n > 0;
+    if (badge) { badge.hidden = !show; badge.textContent = n > 99 ? '99+' : String(n); }
+    if (fbadge) { fbadge.hidden = !show; fbadge.textContent = n > 99 ? '99+' : String(n); }
+  }
+  if (!sb || !me) { set(0); return; }
+  sb.from('messages').select('id', { count: 'exact', head: true })
+    .eq('recipient_id', me.id).is('read_at', null).eq('held', false)
+    .then(function(res){ set(res.count || 0); });
+}
+
+/* ============ messages app ============ */
+function renderMailHome(){
+  var signedOut = $('msa-signedout'), mail = $('msa-mail');
+  if (!signedOut || !mail) return;
+  if (!sb) {
+    signedOut.hidden = false; mail.hidden = true;
+    var note = $('msa-setup-note');
+    if (note) note.textContent = 'Member accounts are being set up on the board right now. Joining still starts with one email — see the Join page.';
+    return;
+  }
+  if (!me) { signedOut.hidden = false; mail.hidden = true; return; }
+  signedOut.hidden = true; mail.hidden = false;
+  var isOp = !!me.is_operator;
+  $('msa-held-btn').hidden = !isOp;
+  $('msa-audit-btn').hidden = !isOp;
+  if (!isOp && (currentFolder === 'held' || currentFolder === 'audit')) currentFolder = 'inbox';
+  loadFolder(currentFolder);
+}
+function setFolder(folder){
+  currentFolder = folder;
+  currentThread = null;
+  var btns = document.querySelectorAll('#msa-mail .msa-rail button[data-folder]');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-folder') === folder);
+  loadFolder(folder);
+}
+function groupThreads(rows, mineIsRecipient){
+  var map = {}, order = [];
+  for (var i = 0; i < rows.length; i++) {
+    var key = rows[i].thread_key || threadKey(rows[i].sender_id, rows[i].recipient_id, rows[i].subject);
+    if (!map[key]) { map[key] = { key: key, rows: [], latest: rows[i], unread: 0 }; order.push(key); }
+    map[key].rows.push(rows[i]);
+    if (rows[i].created_at > map[key].latest.created_at) map[key].latest = rows[i];
+    if (mineIsRecipient && rows[i].recipient_id === me.id && !rows[i].read_at && !rows[i].held) map[key].unread++;
+  }
+  var threads = order.map(function(k){ return map[k]; });
+  threads.sort(function(a, b){ return a.latest.created_at < b.latest.created_at ? 1 : -1; });
+  return threads;
+}
+function loadFolder(folder){
+  var list = $('msa-list'), pane = $('msa-pane');
+  if (!list || !me) return;
+  list.innerHTML = '<p class="msa-empty">Loading\u2026</p>';
+  if (!currentThread) pane.innerHTML = '<p class="msa-empty">Pick a message on the left, or write a new one with Compose.</p>';
+  if (folder === 'held') { loadHeld(); return; }
+  if (folder === 'audit') { loadAudit(); return; }
+  var q = sb.from('messages').select('*').order('created_at', { ascending: false }).limit(300);
+  if (folder === 'inbox') q = q.eq('recipient_id', me.id).eq('held', false);
+  else q = q.eq('sender_id', me.id);
+  q.then(function(res){
+    if (res.error) { list.innerHTML = '<p class="msa-empty">That folder did not load. Refresh the page and try again.</p>'; return; }
+    var threads = groupThreads(res.data || [], folder === 'inbox');
+    renderThreadList(threads, folder);
+  });
+}
+function renderThreadList(threads, folder){
+  var list = $('msa-list');
+  list.innerHTML = '';
+  if (!threads.length) {
+    list.innerHTML = '<p class="msa-empty">' + (folder === 'inbox' ? 'No mail yet. When a member writes to you, it lands here.' : 'Nothing sent yet. Your sent mail keeps a copy here.') + '</p>';
+    return;
+  }
+  threads.forEach(function(t){
+    var otherId = t.latest.sender_id === me.id ? t.latest.recipient_id : t.latest.sender_id;
+    var other = profilesById[otherId];
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'msa-item' + (t.unread ? ' unread' : '') + (currentThread === t.key ? ' on' : '');
+    var subj = t.latest.subject || '(no subject)';
+    var chips = '';
+    if (t.unread) chips += '<span class="msa-chip new">' + t.unread + ' new</span>';
+    if (t.latest.held) chips += '<span class="msa-chip held">Held</span>';
+    else if (t.latest.flagged) chips += '<span class="msa-chip flag">Warning</span>';
+    btn.innerHTML = '<span class="msa-itop"><span class="msa-ifrom">' + esc(other ? labelOf(other) : 'A member') + '</span><span class="msa-idate">' + esc(fmtWhen(t.latest.created_at)) + '</span></span>' +
+      '<span class="msa-isubj">' + esc(subj) + chips + '</span>' +
+      '<span class="msa-isnip">' + esc(String(t.latest.body || '').slice(0, 90)) + '</span>';
+    btn.addEventListener('click', function(){ openThread(t.key, t.rows); });
+    list.appendChild(btn);
+  });
+}
+function openThread(key, rows){
+  currentThread = key;
+  rows = rows.slice().sort(function(a, b){ return a.created_at < b.created_at ? -1 : 1; });
+  var pane = $('msa-pane');
+  var first = rows[0];
+  var otherId = first.sender_id === me.id ? first.recipient_id : first.sender_id;
+  var other = profilesById[otherId];
+  var subject = first.subject || '(no subject)';
+  var html = '<h3>' + esc(subject) + '</h3>' +
+    '<p class="msa-note">Conversation with ' + esc(other ? labelOf(other) : 'a member') + ' \u00B7 ' + rows.length + (rows.length === 1 ? ' message' : ' messages') + '</p>' +
+    '<div class="msa-thread">';
+  rows.forEach(function(m){
+    var mine = m.sender_id === me.id;
+    html += '<div class="msa-msg' + (mine ? ' mine' : '') + '">';
+    html += '<div class="msa-mhead"><strong>' + esc(nameOf(m.sender_id)) + (mine ? ' (you)' : '') + '</strong><span>' + esc(fmtFull(m.created_at)) + (m.source === 'email' ? ' \u00B7 via email' : '') + '</span></div>';
+    if (m.held) {
+      html += '<div class="msa-heldnote">This message is held for the operator and was not delivered.</div>';
+    } else if (m.flagged && !mine && !revealedFlagged[m.id]) {
+      html += '<div class="msa-warn">Heads up: this message carries rough language. It is hidden until you choose to read it.</div>' +
+        '<div class="msa-actions"><button class="msa-sbtn" type="button" data-reveal="' + esc(m.id) + '">Read it anyway</button></div>';
+    } else {
+      html += '<div class="msa-mbody">' + esc(m.body) + '</div>';
+    }
+    if (!mine && !m.held) {
+      html += '<div class="msa-actions"><button class="msa-sbtn" type="button" data-report="' + esc(m.id) + '">Report this message</button></div>';
+    }
+    html += '</div>';
+  });
+  html += '</div>';
+  if (me.banned) {
+    html += '<div class="msa-heldnote" style="margin-top:16px">Your messages are paused right now. If you think that is a mistake, write to the post office.</div>';
+  } else {
+    html += '<div class="msa-replybox"><label for="msa-reply-body" style="display:block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sb-dim);margin-bottom:5px">Reply</label>' +
+      '<textarea id="msa-reply-body" placeholder="Write back to ' + esc(other ? other.name : 'this member') + '\u2026"></textarea>' +
+      '<div class="msa-actions"><button class="msa-sbtn primary" type="button" id="msa-reply-send">Send reply</button></div>' +
+      '<div id="msa-reply-msg"></div></div>';
+  }
+  pane.innerHTML = html;
+  var revealBtns = pane.querySelectorAll('[data-reveal]');
+  for (var i = 0; i < revealBtns.length; i++) {
+    revealBtns[i].addEventListener('click', function(){
+      revealedFlagged[this.getAttribute('data-reveal')] = true;
+      openThread(key, rows);
+    });
+  }
+  var reportBtns = pane.querySelectorAll('[data-report]');
+  for (var j = 0; j < reportBtns.length; j++) {
+    reportBtns[j].addEventListener('click', function(){ reportMessage(this.getAttribute('data-report'), this); });
+  }
+  var sendBtn = $('msa-reply-send');
+  if (sendBtn) sendBtn.addEventListener('click', function(){
+    var body = trim($('msa-reply-body').value);
+    if (!body) { replyMsg('Write something first.'); return; }
+    sendMessage(otherId, subject, body, true, function(err){
+      if (err) { replyMsg(err); return; }
+      setFolder(currentFolder === 'sent' ? 'sent' : 'inbox');
+    });
+  });
+  /* mark the thread read */
+  var unreadIds = [];
+  rows.forEach(function(m){ if (m.recipient_id === me.id && !m.read_at && !m.held) unreadIds.push(m.id); });
+  if (unreadIds.length) {
+    sb.from('messages').update({ read_at: new Date().toISOString() }).in('id', unreadIds).then(function(){
+      refreshBadge();
+      if (currentFolder === 'inbox') loadFolder('inbox');
+    });
+  }
+}
+function replyMsg(html){
+  var box = $('msa-reply-msg');
+  if (box) box.innerHTML = html ? '<div class="msa-err">' + html + '</div>' : '';
+}
+function reportMessage(messageId, btn){
+  var reason = window.prompt('Tell the operator what is wrong with this message:');
+  if (reason === null) return;
+  sb.from('reports').insert({ message_id: messageId, reporter_id: me.id, reason: trim(reason) || 'Reported from the reading view.' }).then(function(res){
+    if (res.error) { window.alert('The report did not go through. Try again in a moment.'); return; }
+    if (btn) { btn.textContent = 'Reported \u2014 the operator will take a look'; btn.disabled = true; }
+  });
+}
+
+/* Sending. The board copy lands at once; the email copy is automatic —
+   the system sends it to the recipient's own address when their copies
+   are on. Held and warning-flagged messages never go out by email. */
+function sendMessage(recipientId, subject, body, emailCopy, done){
+  if (!me || me.banned) { done('Your messages are paused right now.'); return; }
+  var verdict = screenText(subject + '\n' + body);
+  var row = {
+    sender_id: me.id,
+    recipient_id: recipientId,
+    subject: subject || '(no subject)',
+    body: body,
+    held: verdict === 'hard',
+    flagged: verdict === 'soft',
+    source: 'site',
+    email_copy: !!emailCopy,
+    thread_key: threadKey(me.id, recipientId, subject)
+  };
+  sb.from('messages').insert(row).select().single().then(function(res){
+    if (res.error) { done('That message did not send. Try again in a moment.'); return; }
+    if (row.held) { done('That message tripped the held-item rules, so it is with the operator instead of delivered.'); return; }
+    done(null, res.data);
+  });
+}
+
+/* ============ compose ============ */
+function openCompose(toSlug){
+  if (!me) { pendingToSlug = toSlug || null; openLogin(); return; }
+  if (window.location.hash !== '#/messages') window.location.hash = '#/messages';
+  renderMailHome();
+  currentThread = 'compose';
+  var pane = $('msa-pane');
+  var list = $('msa-list');
+  if (list) { var items = list.querySelectorAll('.msa-item'); for (var i = 0; i < items.length; i++) items[i].classList.remove('on'); }
+  var opts = '';
+  allProfiles.forEach(function(p){
+    if (p.id === me.id) return;
+    opts += '<option value="' + esc(p.id) + '"' + (toSlug && p.slug === toSlug ? ' selected' : '') + '>' + esc(labelOf(p)) + '</option>';
+  });
+  pane.innerHTML = '<h3>Write a message</h3>' +
+    '<div class="msa-compose-form">' +
+    '<label for="msa-c-to">To</label><select id="msa-c-to">' + opts + '</select>' +
+    '<label for="msa-c-subject">Subject</label><input type="text" id="msa-c-subject" maxlength="200">' +
+    '<label for="msa-c-body">Message</label><textarea id="msa-c-body"></textarea>' +
+    '<label style="text-transform:none;letter-spacing:0;font-size:.92rem;color:var(--sb-body)"><input type="checkbox" id="msa-c-emailcopy" checked style="width:auto;margin-right:8px">Also send an email copy to their own address (the board stays the home of the conversation)</label>' +
+    '<div class="msa-actions"><button class="msa-sbtn primary" type="button" id="msa-c-send">Send message</button></div>' +
+    '<div id="msa-c-msg"></div></div>';
+  $('msa-c-send').addEventListener('click', function(){
+    var to = $('msa-c-to').value;
+    var subject = trim($('msa-c-subject').value);
+    var body = trim($('msa-c-body').value);
+    var box = $('msa-c-msg');
+    if (!subject) { box.innerHTML = '<div class="msa-err">Give it a subject first — subjects are how conversations thread.</div>'; return; }
+    if (!body) { box.innerHTML = '<div class="msa-err">Write the message first.</div>'; return; }
+    sendMessage(to, subject, body, $('msa-c-emailcopy').checked, function(err){
+      if (err) { box.innerHTML = '<div class="msa-err">' + esc(err) + '</div>'; return; }
+      box.innerHTML = '<div class="msa-ok">Sent — it is in their Inbox now. A copy sits in your Sent folder.</div>';
+      $('msa-c-subject').value = ''; $('msa-c-body').value = '';
+      loadFolder(currentFolder);
+    });
+  });
+}
+
+/* ============ operator: held queue + audit ============ */
+function loadHeld(){
+  var list = $('msa-list'), pane = $('msa-pane');
+  sb.from('messages').select('*').eq('held', true).order('created_at', { ascending: false }).limit(200).then(function(res){
+    var hb = $('msa-held-badge');
+    if (hb) { hb.hidden = !(res.data && res.data.length); hb.textContent = res.data ? String(res.data.length) : ''; }
+    if (res.error || !res.data || !res.data.length) {
+      list.innerHTML = '<p class="msa-empty">Nothing held. Messages that trip the held-item rules land here for you.</p>';
+      return;
+    }
+    list.innerHTML = '';
+    res.data.forEach(function(m){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'msa-item';
+      btn.innerHTML = '<span class="msa-itop"><span class="msa-ifrom">' + esc(nameOf(m.sender_id)) + ' \u2192 ' + esc(nameOf(m.recipient_id)) + '</span><span class="msa-idate">' + esc(fmtWhen(m.created_at)) + '</span></span>' +
+        '<span class="msa-isubj">' + esc(m.subject || '(no subject)') + '<span class="msa-chip held">Held</span></span>' +
+        '<span class="msa-isnip">' + esc(String(m.body || '').slice(0, 90)) + '</span>';
+      btn.addEventListener('click', function(){ showHeld(m); });
+      list.appendChild(btn);
+    });
+  });
+}
+function showHeld(m){
+  var pane = $('msa-pane');
+  pane.innerHTML = '<h3>' + esc(m.subject || '(no subject)') + '</h3>' +
+    '<p class="msa-note">From ' + esc(labelOf(profilesById[m.sender_id])) + ' to ' + esc(labelOf(profilesById[m.recipient_id])) + ' \u00B7 ' + esc(fmtFull(m.created_at)) + '</p>' +
+    '<div class="msa-heldnote">Held by the message screen — never delivered, never emailed.</div>' +
+    '<div class="msa-msg"><div class="msa-mbody">' + esc(m.body) + '</div></div>' +
+    '<div class="msa-actions"><button class="msa-sbtn primary" type="button" id="msa-held-release">Release it — deliver to the Inbox</button>' +
+    '<button class="msa-sbtn" type="button" id="msa-held-reject">Reject it — delete</button></div><div id="msa-held-msg"></div>';
+  $('msa-held-release').addEventListener('click', function(){
+    sb.from('messages').update({ held: false }).eq('id', m.id).then(function(res){
+      $('msa-held-msg').innerHTML = res.error ? '<div class="msa-err">Release did not take.</div>' : '<div class="msa-ok">Released — it is in their Inbox now.</div>';
+      if (!res.error) loadHeld();
+    });
+  });
+  $('msa-held-reject').addEventListener('click', function(){
+    sb.from('messages').delete().eq('id', m.id).then(function(res){
+      $('msa-held-msg').innerHTML = res.error ? '<div class="msa-err">Delete did not take.</div>' : '<div class="msa-ok">Rejected and deleted.</div>';
+      if (!res.error) loadHeld();
+    });
+  });
+}
+function loadAudit(){
+  var list = $('msa-list'), pane = $('msa-pane');
+  list.innerHTML = '<p class="msa-empty">Loading\u2026</p>';
+  sb.from('messages').select('*').order('created_at', { ascending: false }).limit(300).then(function(res){
+    if (res.error) { list.innerHTML = '<p class="msa-empty">Audit did not load.</p>'; return; }
+    var rows = res.data || [];
+    list.innerHTML = '';
+    if (!rows.length) list.innerHTML = '<p class="msa-empty">No messages on the board yet.</p>';
+    rows.forEach(function(m){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'msa-item';
+      var chips = '';
+      if (m.held) chips += '<span class="msa-chip held">Held</span>';
+      else if (m.flagged) chips += '<span class="msa-chip flag">Warning</span>';
+      btn.innerHTML = '<span class="msa-itop"><span class="msa-ifrom">' + esc(nameOf(m.sender_id)) + ' \u2192 ' + esc(nameOf(m.recipient_id)) + '</span><span class="msa-idate">' + esc(fmtWhen(m.created_at)) + '</span></span>' +
+        '<span class="msa-isubj">' + esc(m.subject || '(no subject)') + chips + '</span>' +
+        '<span class="msa-isnip">' + esc(m.source === 'email' ? 'via email \u00B7 ' : '') + esc(String(m.body || '').slice(0, 80)) + '</span>';
+      btn.addEventListener('click', function(){
+        pane.innerHTML = '<h3>' + esc(m.subject || '(no subject)') + '</h3>' +
+          '<p class="msa-note">From ' + esc(labelOf(profilesById[m.sender_id])) + ' to ' + esc(labelOf(profilesById[m.recipient_id])) + ' \u00B7 ' + esc(fmtFull(m.created_at)) + (m.source === 'email' ? ' \u00B7 filed from email' : ' \u00B7 written on the board') + (m.read_at ? ' \u00B7 read ' + esc(fmtFull(m.read_at)) : ' \u00B7 unread') + '</p>' +
+          '<div class="msa-msg"><div class="msa-mbody">' + esc(m.body) + '</div></div>';
+      });
+      list.appendChild(btn);
+    });
+    /* reports + member controls under the list pane */
+    sb.from('reports').select('*').order('created_at', { ascending: false }).limit(100).then(function(rres){
+      var html = '<h3>Audit</h3><p class="msa-note">Every message on the board is in the list on the left. Reports and member controls are below.</p>';
+      html += '<h3 style="margin-top:18px">Reports</h3>';
+      if (rres.error || !rres.data || !rres.data.length) html += '<p class="msa-empty">No reports filed.</p>';
+      else {
+        rres.data.forEach(function(r){
+          html += '<div class="msa-msg"><div class="msa-mhead"><strong>' + esc(nameOf(r.reporter_id)) + ' reported a message</strong><span>' + esc(fmtFull(r.created_at)) + (r.resolved ? ' \u00B7 resolved' : '') + '</span></div>' +
+            '<div class="msa-mbody">' + esc(r.reason || '') + '</div>' +
+            (r.resolved ? '' : '<div class="msa-actions"><button class="msa-sbtn" type="button" data-resolve="' + esc(r.id) + '">Mark resolved</button></div>') + '</div>';
+        });
+      }
+      html += '<h3 style="margin-top:18px">Members</h3>';
+      allProfiles.forEach(function(p){
+        html += '<div class="msa-msg"><div class="msa-mhead"><strong>' + esc(labelOf(p)) + '</strong><span>' + (p.banned ? 'messages paused' : 'active') + '</span></div>' +
+          (p.id === me.id ? '' : '<div class="msa-actions"><button class="msa-sbtn" type="button" data-ban="' + esc(p.id) + '" data-banned="' + (p.banned ? '1' : '0') + '">' + (p.banned ? 'Unpause messages' : 'Pause messages (ban)') + '</button></div>') + '</div>';
+      });
+      pane.innerHTML = html;
+      var rb = pane.querySelectorAll('[data-resolve]');
+      for (var i = 0; i < rb.length; i++) rb[i].addEventListener('click', function(){
+        var id = this.getAttribute('data-resolve');
+        sb.from('reports').update({ resolved: true }).eq('id', id).then(function(){ loadAudit(); });
+      });
+      var bb = pane.querySelectorAll('[data-ban]');
+      for (var j = 0; j < bb.length; j++) bb[j].addEventListener('click', function(){
+        var id = this.getAttribute('data-ban'), banned = this.getAttribute('data-banned') === '1';
+        sb.from('profiles').update({ banned: !banned }).eq('id', id).then(function(){ loadProfiles().then(loadAudit); });
+      });
+    });
+  });
+}
+
+/* ============ profile "Send Message" links ============ */
+function wireProfileMessageLinks(){
+  var views = document.querySelectorAll('.view[data-route^="profile-"]');
+  for (var i = 0; i < views.length; i++) {
+    (function(view){
+      var slug = view.getAttribute('data-route').replace('profile-', '');
+      var box = view.querySelector('section[aria-label^="Contacting"] .ms-contact a');
+      if (!box) return;
+      box.addEventListener('click', function(e){
+        e.preventDefault();
+        if (me && me.slug === slug) { window.alert('That is your own page — your Inbox is on the Messages page.'); return; }
+        if (!me) { pendingToSlug = slug; openLogin(); return; }
+        openCompose(slug);
+      });
+    })(views[i]);
+  }
+}
+
+/* ============ init ============ */
+function init(){
+  var loginGo = $('msa-login-go'); if (loginGo) loginGo.addEventListener('click', doLogin);
+  var loginCancel = $('msa-login-cancel'); if (loginCancel) loginCancel.addEventListener('click', closeLogin);
+  var forgot = $('msa-login-forgot'); if (forgot) forgot.addEventListener('click', doForgot);
+  var passField = $('msa-login-pass');
+  if (passField) passField.addEventListener('keydown', function(e){ if (e.key === 'Enter') doLogin(); });
+  var openLoginBtn = $('msa-open-login'); if (openLoginBtn) openLoginBtn.addEventListener('click', openLogin);
+  var editSave = $('msa-edit-save'); if (editSave) editSave.addEventListener('click', saveEdit);
+  var editCancel = $('msa-edit-cancel'); if (editCancel) editCancel.addEventListener('click', closeEdit);
+  var composeBtn = $('msa-compose-btn'); if (composeBtn) composeBtn.addEventListener('click', function(){ openCompose(null); });
+  var railBtns = document.querySelectorAll('#msa-mail .msa-rail button[data-folder]');
+  for (var i = 0; i < railBtns.length; i++) {
+    railBtns[i].addEventListener('click', function(){ setFolder(this.getAttribute('data-folder')); });
+  }
+  wireProfileMessageLinks();
+  renderAcct();
+  renderMailHome();
+  if (!sb) return;
+  loadProfiles().then(function(){ if (me) applyOverlay(me); });
+  sb.auth.getSession().then(function(res){
+    if (res && res.data && res.data.session) afterAuth();
+  });
+  sb.auth.onAuthStateChange(function(event){
+    if (event === 'SIGNED_OUT') { me = null; renderAcct(); renderMailHome(); refreshBadge(); }
+  });
+  window.addEventListener('hashchange', function(){
+    refreshBadge();
+    if (window.location.hash === '#/messages' && me) renderMailHome();
+  });
+  window.setInterval(refreshBadge, 90000);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+
 </script>
 </body>
 </html>
