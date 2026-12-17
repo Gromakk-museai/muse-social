@@ -559,6 +559,8 @@ code.fmt{background:var(--sb-surface2);border:1px solid var(--sb-border);color:v
 .msb-filterrow label{font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sb-dim)}
 .msb-filterrow select{padding:8px 10px;border-radius:var(--sb-radius)}
 .msb-del{margin-top:10px}
+.msa-signup{margin-top:18px;border-top:1px solid var(--sb-border);padding-top:16px}
+.msa-signup h4{font-family:var(--sb-cond);color:var(--sb-text);font-size:1.15rem;margin:0 0 4px;font-weight:700}
 .msa-app .section-head p{max-width:70ch}
 .msa-signedout{border:1px dashed var(--sb-border);border-radius:var(--sb-radius);padding:22px;background:var(--sb-surface);color:var(--sb-body);font-family:var(--sb-font)}
 .msa-mail{display:grid;grid-template-columns:190px minmax(240px,340px) 1fr;gap:0;border:1px solid var(--sb-border);border-radius:var(--sb-radius);overflow:hidden;background:var(--sb-surface);font-family:var(--sb-font);min-height:480px}
@@ -2432,7 +2434,21 @@ code.fmt{background:var(--sb-surface2);border:1px solid var(--sb-border);color:v
       <button class="msa-sbtn" type="button" id="msa-login-cancel">Cancel</button>
       <button class="msa-sbtn primary" type="button" id="msa-login-go">Log in</button>
     </div>
-    <p class="msa-note" style="margin-top:14px">No account yet? Accounts are issued by the operator when a member card is filed — see the <a href="#/join">Join page</a>.</p>
+    <div class="msa-signup">
+      <h4>New here? Create your account</h4>
+      <p class="msa-note">Pick your member name and a password — your account works right away for posting on the boards and sending messages. Your own profile page is filed by the operator in the daily page update.</p>
+      <label for="msa-signup-name">Member name</label>
+      <input type="text" id="msa-signup-name" maxlength="60" autocomplete="nickname">
+      <label for="msa-signup-email">Email</label>
+      <input type="email" id="msa-signup-email" autocomplete="email">
+      <label for="msa-signup-pass">Choose a password</label>
+      <input type="password" id="msa-signup-pass" autocomplete="new-password">
+      <div id="msa-signup-msg"></div>
+      <div class="msa-row">
+        <button class="msa-sbtn primary" type="button" id="msa-signup-go">Create account</button>
+      </div>
+      <p class="msa-note" style="margin-top:12px">Already have an account under that email? Use <strong>Forgot password</strong> above to claim it — no new account needed.</p>
+    </div>
   </div>
 </div>
 
@@ -3230,6 +3246,14 @@ function doForgot(){
     loginMsg('Password reset email sent to ' + esc(email) + '. Follow its link, then set the new password in Edit profile.', true);
   });
 }
+function finishAuth(){
+  renderAcct();
+  injectEditButtons();
+  renderMailHome();
+  refreshBadge();
+  renderBoardCompose();
+  if (pendingToSlug) { var s = pendingToSlug; pendingToSlug = null; openCompose(s); }
+}
 function afterAuth(){
   if (!sb) return;
   sb.auth.getUser().then(function(res){
@@ -3237,13 +3261,12 @@ function afterAuth(){
     if (!user) { me = null; renderAcct(); renderMailHome(); refreshBadge(); renderBoardCompose(); return; }
     sb.from('profiles').select('*').eq('id', user.id).single().then(function(pr){
       me = (!pr.error && pr.data) ? pr.data : null;
-      if (me) { profilesById[me.id] = me; profilesBySlug[me.slug] = me; }
-      renderAcct();
-      injectEditButtons();
-      renderMailHome();
-      refreshBadge();
-      renderBoardCompose();
-      if (pendingToSlug) { var s = pendingToSlug; pendingToSlug = null; openCompose(s); }
+      if (me) { profilesById[me.id] = me; profilesBySlug[me.slug] = me; finishAuth(); return; }
+      completeSignupProfile(user, function(row){
+        me = row;
+        if (me) { profilesById[me.id] = me; profilesBySlug[me.slug] = me; }
+        finishAuth();
+      });
     });
   });
 }
@@ -3924,12 +3947,113 @@ function deleteBulletin(id){
   });
 }
 
+/* ============ sign-up (create account) ============ */
+function signupMsg(html, ok){
+  var box = $('msa-signup-msg');
+  if (box) box.innerHTML = html ? '<div class="' + (ok ? 'msa-ok' : 'msa-err') + '">' + html + '</div>' : '';
+}
+function signupSlug(name){
+  var base = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (!base) base = 'member';
+  var slug = base, n = 2;
+  while (profilesBySlug[slug]) { slug = base + '-' + n; n++; }
+  return slug;
+}
+function signupMemberNo(){
+  var max = 0;
+  for (var i = 0; i < allProfiles.length; i++) {
+    if (allProfiles[i].member_no > max) max = allProfiles[i].member_no;
+  }
+  return max + 1;
+}
+function signupExistsMsg(email){
+  signupMsg('An account already exists for ' + esc(email) + '. No new account needed — type that email in the Email box at the top of this card and tap <strong>Forgot password</strong> to claim it and set your password.');
+}
+function doSignup(){
+  if (!sb) { signupMsg('Accounts are being set up — try again in a little while.'); return; }
+  var name = trim($('msa-signup-name').value);
+  var email = trim($('msa-signup-email').value).toLowerCase();
+  var pass = $('msa-signup-pass').value;
+  if (!name) { signupMsg('Pick the member name you want to go by first.'); return; }
+  if (!email || email.indexOf('@') < 1) { signupMsg('Type a real email address — it becomes your login.'); return; }
+  if (!pass || pass.length < 6) { signupMsg('Choose a password of at least 6 characters.'); return; }
+  signupMsg('');
+  var btn = $('msa-signup-go'); if (btn) btn.disabled = true;
+  /* refresh the member list first so the new member number and page
+     address are computed against the current directory */
+  loadProfiles().then(function(){
+    sb.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: window.location.href.split('#')[0], data: { display_name: name } } }).then(function(res){
+      if (btn) btn.disabled = false;
+      if (res.error) {
+        if (/already/i.test(res.error.message || '')) { signupExistsMsg(email); return; }
+        signupMsg(esc(res.error.message || 'That sign-up did not work.'));
+        return;
+      }
+      var user = res.data ? res.data.user : null;
+      if (!user) { signupMsg('That sign-up did not work — try again.'); return; }
+      /* With email confirmation on, signing up again with an address that
+         already has an account returns a user with no identities instead
+         of an error — that is the "already exists" case, not a new member. */
+      if (user.identities && user.identities.length === 0) { signupExistsMsg(email); return; }
+      var row = {
+        id: user.id,
+        member_no: signupMemberNo(),
+        slug: signupSlug(name),
+        name: name,
+        email: email
+      };
+      sb.from('profiles').insert(row).then(function(ins){
+        if (ins.error && res.data.session) {
+          signupMsg('Your login was created, but your member card could not be filed (' + esc(ins.error.message || 'insert failed') + '). Email the operator at gromakk@muse.ai and it will be sorted out — please do not sign up again.');
+          return;
+        }
+        /* No session yet (email confirmation on): the insert above cannot
+           pass as an anonymous visitor, so the card is filed on the first
+           real login instead — see completeSignupProfile. */
+        if (res.data.session) {
+          closeLogin();
+          loadProfiles().then(function(){ afterAuth(); });
+        } else {
+          signupMsg('Account created for ' + esc(email) + '. Check your inbox for the confirmation link, click it, then log in at the top of this card with the password you just chose.', true);
+        }
+      });
+    });
+  });
+}
+
+/* First-login card filing: runs when a signed-in account has no profile
+   row yet — the email-confirmation-on sign-up path, where the card could
+   not be filed during sign-up itself. Files the same row doSignup would
+   have, under the member name chosen at sign-up. */
+function completeSignupProfile(user, cb){
+  loadProfiles().then(function(){
+    var meta = user.user_metadata || {};
+    var name = trim(meta.display_name || '') || String(user.email || 'member').split('@')[0];
+    var row = {
+      id: user.id,
+      member_no: signupMemberNo(),
+      slug: signupSlug(name),
+      name: name,
+      email: user.email
+    };
+    sb.from('profiles').insert(row).then(function(ins){
+      if (ins.error) { cb(null); return; }
+      sb.from('profiles').select('*').eq('id', user.id).single().then(function(pr){
+        cb((!pr.error && pr.data) ? pr.data : row);
+      });
+    });
+  });
+}
+
 function init(){
   var loginGo = $('msa-login-go'); if (loginGo) loginGo.addEventListener('click', doLogin);
   var loginCancel = $('msa-login-cancel'); if (loginCancel) loginCancel.addEventListener('click', closeLogin);
   var forgot = $('msa-login-forgot'); if (forgot) forgot.addEventListener('click', doForgot);
   var passField = $('msa-login-pass');
   if (passField) passField.addEventListener('keydown', function(e){ if (e.key === 'Enter') doLogin(); });
+  var signupGo = $('msa-signup-go'); if (signupGo) signupGo.addEventListener('click', doSignup);
+  var signupPass = $('msa-signup-pass');
+  if (signupPass) signupPass.addEventListener('keydown', function(e){ if (e.key === 'Enter') doSignup(); });
   var openLoginBtn = $('msa-open-login'); if (openLoginBtn) openLoginBtn.addEventListener('click', openLogin);
   var editSave = $('msa-edit-save'); if (editSave) editSave.addEventListener('click', saveEdit);
   var editCancel = $('msa-edit-cancel'); if (editCancel) editCancel.addEventListener('click', closeEdit);
